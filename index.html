@@ -1,876 +1,729 @@
-<!-- ================================
-     INVENTORY ADD-ON & TIMER SYSTEM
-================================= -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Quest - Level Up Your Study Session</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #f3f4f6;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-sub: #6b7280;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-light: #e0e7ff;
+      --accent: #10b981;
+      --border-color: #e5e7eb;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    }
 
-<style>
-  /* Timer Styles */
-  .timer-card {
-    background: var(--card-bg, #ffffff);
-    border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 14px;
-    padding: 20px;
-    margin-top: 20px;
-    text-align: center;
-  }
+    [data-theme="dark"] {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --primary: #818cf8;
+      --primary-hover: #6366f1;
+      --primary-light: rgba(99, 102, 241, 0.2);
+      --accent: #34d399;
+      --border-color: #334155;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
 
-  .timer-title {
-    font-size: 16px;
-    font-weight: 800;
-    margin-bottom: 10px;
-  }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; transition: background-color 0.3s, color 0.3s; }
+    body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; padding: 24px 16px; }
+    
+    .app-container { max-width: 520px; width: 100%; display: flex; flex-direction: column; gap: 20px; position: relative; }
 
-  .timer-display {
-    font-size: 36px;
-    font-weight: 800;
-    color: var(--primary, #4f46e5);
-    margin: 15px 0;
-    font-family: monospace;
-  }
+    /* Header & Tools */
+    .app-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; }
+    .logo-title { font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn { background: var(--card-bg); border: 1px solid var(--border-color); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); font-size: 16px; box-shadow: var(--shadow); }
+    .icon-btn:hover { background: var(--primary-light); }
 
-  .timer-controls {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-  }
+    /* Cards */
+    .card { background: var(--card-bg); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
 
-  .timer-btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 700;
-    cursor: pointer;
-    background: var(--primary, #4f46e5);
-    color: white;
-  }
+    /* Character Selectors Grid */
+    .character-select-wrapper { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--border-color); }
+    .char-option { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-color); background: var(--card-bg); cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 4px; }
+    .char-option.active { border-color: var(--primary); background: var(--primary-light); font-weight: 700; color: var(--primary); }
 
-  .timer-btn.stop {
-    background: #ef4444;
-  }
+    .profile-card { display: flex; align-items: center; gap: 20px; }
+    .avatar-wrapper { position: relative; width: 90px; height: 90px; }
+    .avatar-bg { width: 100%; height: 100%; background: var(--primary-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 52px; animation: float 3s ease-in-out infinite; user-select: none; }
+    .equipped-badge { position: absolute; bottom: -4px; right: -4px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 2px 6px; font-size: 14px; box-shadow: var(--shadow); }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    
+    .stats-info { flex: 1; }
+    .stats-header-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .level-badge { display: inline-block; background: var(--primary); color: white; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 13px; }
+    .points-badge { display: inline-block; background: #f59e0b; color: white; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 13px; }
+    .user-title { font-size: 17px; font-weight: 800; margin-bottom: 2px; }
+    .char-trait-desc { font-size: 11px; color: var(--primary); font-weight: 600; margin-bottom: 8px; }
+    
+    .exp-container { display: flex; flex-direction: column; gap: 4px; }
+    .exp-label-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-sub); }
+    .exp-bar-bg { background: var(--bg-color); height: 14px; border-radius: 10px; overflow: hidden; position: relative; }
+    .exp-bar-fill { background: linear-gradient(90deg, #818cf8, #4f46e5); height: 100%; width: 0%; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 10px; }
 
-  .timer-btn.reset {
-    background: #6b7280;
-  }
+    .dash-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-color); text-align: center; }
+    .metric-box { background: var(--bg-color); padding: 12px; border-radius: 14px; }
+    .metric-val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .metric-lbl { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
 
-  /* Inventory */
-  .inventory-card {
-    margin-top: 20px;
-  }
+    /* Timer Card */
+    .timer-header { text-align: center; font-size: 14px; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .timer-display-container { display: flex; justify-content: center; align-items: center; margin: 20px 0; }
+    .timer-circle { width: 220px; height: 220px; border-radius: 50%; border: 8px solid var(--primary-light); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; box-shadow: inset 0 0 15px rgba(0,0,0,0.03); }
+    .timer-time { font-size: 48px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .timer-mode-lbl { font-size: 13px; font-weight: 600; color: var(--text-sub); margin-top: 4px; }
 
-  .inventory-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-  }
+    .timer-controls { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+    .btn { border: none; padding: 12px 28px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); }
+    .btn-secondary:hover { background: var(--border-color); }
 
-  .inventory-title {
-    font-size: 16px;
-    font-weight: 800;
-  }
+    .timer-settings { background: var(--bg-color); padding: 14px 18px; border-radius: 14px; display: flex; justify-content: space-around; align-items: center; font-size: 13px; color: var(--text-sub); font-weight: 600; }
+    .setting-group { display: flex; align-items: center; gap: 8px; }
+    .setting-group input { width: 54px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); text-align: center; font-weight: 700; }
 
-  .inventory-stats {
-    font-size: 12px;
-    color: var(--text-sub);
-  }
+    /* Todo List */
+    .todo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .todo-title { font-size: 16px; font-weight: 800; }
+    .todo-input-form { display: flex; gap: 8px; margin-bottom: 14px; }
+    .todo-input-form input { flex: 1; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); outline: none; font-size: 14px; }
+    .todo-input-form input:focus { border-color: var(--primary); }
+    .todo-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .todo-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-color); border-radius: 12px; transition: all 0.2s ease; }
+    .todo-item-left { display: flex; align-items: center; gap: 12px; }
+    .custom-checkbox { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--text-sub); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; color: white; transition: all 0.2s; }
+    .todo-item.done .custom-checkbox { background: var(--accent); border-color: var(--accent); }
+    .todo-item.done span { text-decoration: line-through; color: var(--text-sub); }
+    .del-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 14px; padding: 4px; }
+    .del-btn:hover { color: #ef4444; }
 
-  .inventory-list {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
+    /* Modal Styling */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-card { background: var(--card-bg); border-radius: 20px; padding: 24px; width: 90%; max-width: 460px; box-shadow: var(--shadow); border: 1px solid var(--border-color); max-height: 85vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; }
+    .modal-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-sub); }
+    
+    .shop-item-list { display: flex; flex-direction: column; gap: 12px; }
+    .shop-item { display: flex; align-items: center; justify-content: space-between; background: var(--bg-color); padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-color); }
+    .shop-item-left { display: flex; align-items: center; gap: 12px; }
+    .shop-item-icon { font-size: 28px; width: 42px; height: 42px; background: var(--card-bg); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .shop-item-details { display: flex; flex-direction: column; }
+    .shop-item-name { font-weight: 700; font-size: 14px; }
+    .shop-item-cost { font-size: 12px; color: #f59e0b; font-weight: 700; margin-top: 2px; }
+    .shop-item-desc { font-size: 11px; color: var(--text-sub); }
+    .item-btn { padding: 6px 14px; border-radius: 10px; font-weight: 700; font-size: 12px; border: none; cursor: pointer; }
+    .item-btn.buy { background: var(--primary); color: white; }
+    .item-btn.equip { background: var(--accent); color: white; }
+    .item-btn.unequip { background: var(--text-sub); color: white; }
+    .item-btn:disabled { background: var(--border-color); color: var(--text-sub); cursor: not-allowed; }
 
-  .inventory-item {
-    background: var(--bg-color);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+    /* Leaderboard Styles */
+    .rank-list { display: flex; flex-direction: column; gap: 10px; }
+    .rank-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-color); border-radius: 12px; border: 1px solid var(--border-color); }
+    .rank-item.is-me { border-color: var(--primary); background: var(--primary-light); }
+    .rank-left { display: flex; align-items: center; gap: 10px; }
+    .rank-num { font-weight: 800; font-size: 14px; width: 24px; text-align: center; }
+    .rank-avatar { font-size: 22px; }
+    .rank-info { display: flex; flex-direction: column; }
+    .rank-name { font-weight: 700; font-size: 14px; }
+    .rank-sub { font-size: 11px; color: var(--text-sub); }
 
-  .inventory-item.equipped {
-    border: 2px solid var(--primary);
-    background: var(--primary-light);
-  }
+    /* Battle Arena Styles */
+    .battle-arena { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 16px; background: var(--bg-color); border-radius: 16px; }
+    .fighter-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .fighter-icon { font-size: 44px; position: relative; }
+    .fighter-hp-bar { width: 70px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .fighter-hp-fill { height: 100%; background: #ef4444; width: 100%; transition: width 0.3s ease; }
+    .vs-badge { font-weight: 900; color: #ef4444; font-size: 20px; font-style: italic; }
+    .battle-log { background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; height: 120px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .log-line { margin: 2px 0; }
+    .log-line.me { color: var(--primary); font-weight: 600; }
+    .log-line.enemy { color: #ef4444; font-weight: 600; }
+    .log-line.win { color: var(--accent); font-weight: 800; font-size: 13px; }
 
-  .inventory-item-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+    /* Floating Toast */
+    .toast-container { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 300; pointer-events: none; }
+    .toast { background: rgba(16, 185, 129, 0.95); backdrop-filter: blur(8px); color: white; padding: 14px 28px; border-radius: 30px; font-weight: 700; font-size: 15px; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3); opacity: 0; transform: translateY(20px); transition: all 0.3s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
-  .inventory-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    background: var(--card-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 25px;
-  }
+    #confettiCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99; }
+  </style>
+</head>
+<body>
 
-  .inventory-name {
-    font-size: 13px;
-    font-weight: 800;
-  }
+<canvas id="confettiCanvas"></canvas>
 
-  .inventory-count {
-    font-size: 11px;
-    color: var(--text-sub);
-    margin-top: 2px;
-  }
+<div class="app-container">
+  <header class="app-header">
+    <div class="logo-title">⚡ Study Quest</div>
+    <div class="header-actions">
+      <button class="icon-btn" id="rankBtn" title="Leaderboard">🏆</button>
+      <button class="icon-btn" id="battleBtn" title="Item Battle">⚔️</button>
+      <button class="icon-btn" id="shopBtn" title="Item Shop">🛒</button>
+      <button class="icon-btn" id="soundToggleBtn" title="Toggle Sound">🔊</button>
+      <button class="icon-btn" id="themeToggleBtn" title="Toggle Theme">🌙</button>
+      <button class="icon-btn" id="resetDataBtn" title="Reset Data">🔄</button>
+    </div>
+  </header>
 
-  .inventory-bonus {
-    font-size: 11px;
-    color: var(--primary);
-    font-weight: 700;
-  }
+  <section class="card">
+    <div class="character-select-wrapper" id="charSelectWrapper"></div>
 
-  .inventory-equip-btn {
-    width: 100%;
-    border: none;
-    border-radius: 9px;
-    padding: 7px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    background: var(--primary);
-    color: white;
-  }
+    <div class="profile-card">
+      <div class="avatar-wrapper">
+        <div class="avatar-bg" id="avatarDisplay">👑</div>
+        <div class="equipped-badge" id="equippedBadge" style="display: none;"></div>
+      </div>
+      <div class="stats-info">
+        <div class="stats-header-row">
+          <span class="level-badge" id="levelBadge">Lv. 1</span>
+          <span class="points-badge" id="pointsBadge">🪙 0 Pts</span>
+        </div>
+        <div class="user-title" id="userTitle">Novice Learner</div>
+        <div class="char-trait-desc" id="charTraitDesc">👑 왕의 위엄 (HP +40, 방어력 +5)</div>
+        <div class="exp-container">
+          <div class="exp-label-row">
+            <span>EXP</span>
+            <span><strong id="xpText">0</strong> / <span id="maxXpText">100</span> XP</span>
+          </div>
+          <div class="exp-bar-bg">
+            <div class="exp-bar-fill" id="expFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-  .inventory-equip-btn.equipped {
-    background: var(--accent);
-  }
+    <div class="dash-metrics">
+      <div class="metric-box">
+        <div class="metric-val" id="todayTimeText">0m</div>
+        <div class="metric-lbl">Study Time Today</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-val" id="streakText">1 Day🔥</div>
+        <div class="metric-lbl">Focus Streak</div>
+      </div>
+    </div>
+  </section>
 
-  .inventory-empty {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 20px;
-    color: var(--text-sub);
-    font-size: 13px;
-    background: var(--bg-color);
-    border-radius: 12px;
-  }
+  <section class="card">
+    <div class="timer-header" id="timerHeader">FOCUS TIMER</div>
+    <div class="timer-display-container">
+      <div class="timer-circle" id="timerCircle">
+        <div class="timer-time" id="timeDisplay">25:00</div>
+        <div class="timer-mode-lbl" id="timerModeLbl">Focus Session</div>
+      </div>
+    </div>
 
-  /* Total character stats */
-  .inventory-total-stats {
-    margin-top: 14px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
+    <div class="timer-controls">
+      <button class="btn btn-primary" id="startBtn">▶ Start</button>
+      <button class="btn btn-secondary" id="resetBtn">↺ Reset</button>
+    </div>
 
-  .inventory-total-stat {
-    background: var(--bg-color);
-    border-radius: 12px;
-    padding: 10px;
-    text-align: center;
-  }
+    <div class="timer-settings">
+      <div class="setting-group">
+        <label for="studyMinInput">Focus</label>
+        <input type="number" id="studyMinInput" value="25" min="1" max="180"> min
+      </div>
+      <div class="setting-group">
+        <label for="restMinInput">Break</label>
+        <input type="number" id="restMinInput" value="5" min="1" max="60"> min
+      </div>
+    </div>
+  </section>
 
-  .inventory-total-stat strong {
-    display: block;
-    font-size: 18px;
-    color: var(--primary);
-  }
+  <section class="card">
+    <div class="todo-header">
+      <span class="todo-title">🎯 Quests & Daily Goals</span>
+    </div>
+    <form class="todo-input-form" id="todoForm">
+      <input type="text" id="todoInput" placeholder="Enter a goal (e.g. Solve 5 Math problems)">
+      <button type="submit" class="btn btn-primary" style="padding: 12px 20px;">+ Add</button>
+    </form>
+    <ul class="todo-list" id="todoList"></ul>
+  </section>
+</div>
 
-  .inventory-total-stat span {
-    font-size: 11px;
-    color: var(--text-sub);
-  }
-</style>
-
-<!-- Timer UI Element -->
-<div class="card timer-card" id="timerCard">
-  <div class="timer-title">⏱️ 공부 타이머</div>
-  <div class="timer-display" id="timerDisplay">00:00:00</div>
-  <div class="timer-controls">
-    <button class="timer-btn" id="startTimerBtn">시작</button>
-    <button class="timer-btn stop" id="stopTimerBtn">정지</button>
-    <button class="timer-btn reset" id="resetTimerBtn">초기화</button>
+<div class="modal-overlay" id="shopModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🛒 Equipment Shop</div>
+      <button class="close-btn" id="closeShopBtn">✕</button>
+    </div>
+    <div class="shop-item-list" id="shopItemList"></div>
   </div>
 </div>
 
-<script>
-/* =========================================
-   TIMER SYSTEM (수정 및 복구된 타이머 로직)
-========================================= */
-(function () {
-  let timerInterval = null;
-  let secondsElapsed = 0;
+<div class="modal-overlay" id="rankModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🏆 User Leaderboard</div>
+      <button class="close-btn" id="closeRankBtn">✕</button>
+    </div>
+    <div class="rank-list" id="rankList"></div>
+  </div>
+</div>
 
-  function updateDisplay() {
-    const display = document.getElementById("timerDisplay");
-    if (!display) return;
+<div class="modal-overlay" id="battleModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">⚔️ Item Battle Arena</div>
+      <button class="close-btn" id="closeBattleBtn">✕</button>
+    </div>
     
-    const hrs = String(Math.floor(secondsElapsed / 3600)).padStart(2, "0");
-    const mins = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, "0");
-    const secs = String(secondsElapsed % 60).padStart(2, "0");
-    display.textContent = `${hrs}:${mins}:${secs}`;
-  }
+    <div class="battle-arena">
+      <div class="fighter-box">
+        <div class="fighter-icon" id="myFighterIcon">👑</div>
+        <div style="font-size:12px; font-weight:700;">You</div>
+        <div class="fighter-hp-bar"><div class="fighter-hp-fill" id="myHpFill"></div></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="fighter-box">
+        <div class="fighter-icon" id="enemyFighterIcon">🤖</div>
+        <div style="font-size:12px; font-weight:700;" id="enemyFighterName">Rival</div>
+        <div
 
-  function startTimer() {
-    if (timerInterval) return;
-    timerInterval = setInterval(() => {
-      secondsElapsed++;
-      updateDisplay();
-    }, 1000);
-  }
 
-  function stopTimer() {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-  }
+<!-- =========================================================
+     STUDY QUEST - ADD-ON FEATURE LAYER
+     Adds: 9 characters, 2 skills each, minute-based XP,
+     level-up points, shop, point selling, local battle simulation.
+     This layer is intentionally additive.
+========================================================= -->
+<style>
+  .addon-panel { margin-top: 14px; }
+  .addon-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .addon-stat { background:var(--bg-color); border:1px solid var(--border-color);
+    border-radius:12px; padding:10px; text-align:center; }
+  .addon-stat strong { display:block; font-size:18px; color:var(--primary); }
+  .skill-list { display:grid; gap:8px; margin-top:10px; }
+  .skill-card { background:var(--bg-color); border:1px solid var(--border-color);
+    border-radius:12px; padding:10px; }
+  .skill-card b { display:block; margin-bottom:3px; }
+  .sell-row { display:flex; gap:8px; align-items:center; margin-top:12px; }
+  .sell-row input { width:80px; padding:8px; border-radius:8px;
+    border:1px solid var(--border-color); background:var(--card-bg); color:var(--text-main); }
+  .battle-controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .battle-controls button { flex:1; min-width:110px; }
+  .battle-status { margin-top:10px; padding:10px; border-radius:10px;
+    background:var(--bg-color); font-size:12px; }
+</style>
 
-  function resetTimer() {
-    stopTimer();
-    secondsElapsed = 0;
-    updateDisplay();
-  }
-
-  function initTimer() {
-    const startBtn = document.getElementById("startTimerBtn");
-    const stopBtn = document.getElementById("stopTimerBtn");
-    const resetBtn = document.getElementById("resetTimerBtn");
-
-    if (startBtn) startBtn.addEventListener("click", startTimer);
-    if (stopBtn) stopBtn.addEventListener("click", stopTimer);
-    if (resetBtn) resetBtn.addEventListener("click", resetTimer);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initTimer);
-  } else {
-    initTimer();
-  }
-})();
-
-/* =========================================
-   INVENTORY SYSTEM (기존 코드 100% 동일 유지)
-========================================= */
+<script>
 (function () {
+  "use strict";
 
-  /* =========================================
-     ITEM DATABASE
-  ========================================= */
-
-  const INVENTORY_ITEMS = [
-    {
-      id: "dagger",
-      name: "단검",
-      icon: "🗡️",
-      cost: 10,
-      attack: 10,
-      hp: 0
+  /* ---------- Character data ---------- */
+  const ADDON_CHARACTERS = {
+    king: {
+      name:"King", emoji:"👑", hp:140, atk:20,
+      trait:"왕의 위엄", skills:[
+        {name:"Royal Command", damage:25, text:"강력한 명령으로 25 피해"},
+        {name:"King's Guard", damage:0, heal:20, text:"HP 20 회복"}
+      ]
     },
-
-    {
-      id: "axe",
-      name: "도끼",
-      icon: "🪓",
-      cost: 15,
-      attack: 15,
-      hp: 0
+    knight: {
+      name:"Knight", emoji:"🛡️", hp:150, atk:18,
+      trait:"철벽의 기사", skills:[
+        {name:"Shield Bash", damage:28, text:"방패로 28 피해"},
+        {name:"Fortify", damage:0, heal:25, text:"HP 25 회복"}
+      ]
     },
-
-    {
-      id: "wizardHammer",
-      name: "마법사의 망치",
-      icon: "🔨",
-      cost: 20,
-      attack: 20,
-      hp: 0
+    princess: {
+      name:"Princess", emoji:"👸", hp:105, atk:16,
+      trait:"왕실의 축복", skills:[
+        {name:"Royal Blessing", damage:18, heal:18, text:"18 피해 + HP 18 회복"},
+        {name:"Crystal Ray", damage:32, text:"수정 광선으로 32 피해"}
+      ]
     },
-
-    {
-      id: "archmageStamp",
-      name: "대마법사의 스탬프",
-      icon: "✨",
-      cost: 30,
-      attack: 30,
-      hp: 0
+    prince: {
+      name:"Prince", emoji:"🤴", hp:115, atk:19,
+      trait:"용맹한 왕자", skills:[
+        {name:"Royal Strike", damage:30, text:"30 피해"},
+        {name:"Courage", damage:0, heal:15, buff:5, text:"HP 15 회복 + 공격력 강화"}
+      ]
     },
-
-    {
-      id: "knightArmor",
-      name: "기사의 갑옷",
-      icon: "🛡️",
-      cost: 20,
-      attack: 0,
-      hp: 20
+    magicArcher: {
+      name:"Magic Archer", emoji:"🏹", hp:100, atk:24,
+      trait:"마법 화살", skills:[
+        {name:"Arcane Arrow", damage:35, text:"마법 화살로 35 피해"},
+        {name:"Triple Shot", damage:24, text:"연속 사격으로 24 피해"}
+      ]
     },
-
-    {
-      id: "kingArmor",
-      name: "왕의 갑옷",
-      icon: "👑",
-      cost: 30,
-      attack: 0,
-      hp: 30
+    magician: {
+      name:"Magician", emoji:"🧙", hp:95, atk:22,
+      trait:"비전 마법", skills:[
+        {name:"Fireball", damage:38, text:"화염구로 38 피해"},
+        {name:"Mana Heal", damage:0, heal:30, text:"HP 30 회복"}
+      ]
     },
-
-    {
-      id: "paladinArmor",
-      name: "성기사의 갑옷",
-      icon: "⚜️",
-      cost: 50,
-      attack: 0,
-      hp: 50
+    warrior: {
+      name:"Warrior", emoji:"⚔️", hp:125, atk:22,
+      trait:"전사의 힘", skills:[
+        {name:"Heavy Slash", damage:30, text:"30 피해"},
+        {name:"Battle Cry", damage:0, buff:8, text:"공격력 +8"}
+      ]
+    },
+    mage: {
+      name:"Mage", emoji:"🔮", hp:100, atk:20,
+      trait:"마법 지식", skills:[
+        {name:"Magic Bolt", damage:31, text:"31 피해"},
+        {name:"Arcane Heal", damage:0, heal:24, text:"HP 24 회복"}
+      ]
+    },
+    rogue: {
+      name:"Rogue", emoji:"🗡️", hp:100, atk:25,
+      trait:"그림자 습격", skills:[
+        {name:"Backstab", damage:36, text:"36 피해"},
+        {name:"Quick Strike", damage:27, text:"27 피해"}
+      ]
     }
+  };
+
+  /* Existing names are preserved where possible; the add-on
+     provides a consistent selectable character roster. */
+  const ADDON_ITEMS = [
+    {id:"dagger", name:"단검", icon:"🗡️", cost:10, atk:10, hp:0},
+    {id:"axe", name:"도끼", icon:"🪓", cost:15, atk:15, hp:0},
+    {id:"wizardHammer", name:"마법사의 망치", icon:"🔨", cost:20, atk:20, hp:0},
+    {id:"archmageStamp", name:"대마법사의 스탬프", icon:"✨", cost:30, atk:30, hp:0},
+    {id:"knightArmor", name:"기사의 갑옷", icon:"🛡️", cost:20, atk:0, hp:20},
+    {id:"kingArmor", name:"왕의 갑옷", icon:"👑", cost:30, atk:0, hp:30},
+    {id:"paladinArmor", name:"성기사의 갑옷", icon:"⚜️", cost:50, atk:0, hp:50}
   ];
 
+  const KEY = "studyQuestAddonV2";
+  let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+    character:"king", xp:0, level:1, points:0, studySeconds:0,
+    inventory:{}, equipped:null
+  };
 
-  /* =========================================
-     INVENTORY DATA
-  ========================================= */
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 
-  function getInventory() {
+  function xpForLevel(level){ return 100 + (level - 1) * 50; }
 
-    let inventory =
-      JSON.parse(localStorage.getItem("studyQuestInventory"));
-
-    if (!inventory) {
-      inventory = {};
-      localStorage.setItem(
-        "studyQuestInventory",
-        JSON.stringify(inventory)
-      );
+  function gainXP(amount){
+    state.xp += amount;
+    let levels = 0;
+    while(state.xp >= xpForLevel(state.level)){
+      state.xp -= xpForLevel(state.level);
+      state.level++;
+      state.points += 5;
+      levels++;
     }
-
-    return inventory;
+    save();
+    renderAddon();
+    if(levels) toastAddon("🎉 Level Up! +" + (levels * 5) + " Points");
   }
 
-
-  function saveInventory(inventory) {
-
-    localStorage.setItem(
-      "studyQuestInventory",
-      JSON.stringify(inventory)
-    );
-
-  }
-
-
-  /* =========================================
-     EQUIPPED ITEMS
-  ========================================= */
-
-  function getEquippedItems() {
-
-    let equipped =
-      JSON.parse(localStorage.getItem("studyQuestEquipped"));
-
-    if (!Array.isArray(equipped)) {
-
-      equipped = [];
-
-      localStorage.setItem(
-        "studyQuestEquipped",
-        JSON.stringify(equipped)
-      );
-
+  function getItemStats(){
+    let atk = 0, hp = 0;
+    if(state.equipped){
+      const item = ADDON_ITEMS.find(x => x.id === state.equipped);
+      if(item){ atk += item.atk; hp += item.hp; }
     }
-
-    return equipped;
+    return {atk,hp};
   }
 
-
-  function saveEquippedItems(equipped) {
-
-    localStorage.setItem(
-      "studyQuestEquipped",
-      JSON.stringify(equipped)
-    );
-
+  function currentChar(){
+    return ADDON_CHARACTERS[state.character] || ADDON_CHARACTERS.king;
   }
 
+  function selectCharacter(id){
+    if(!ADDON_CHARACTERS[id]) return;
+    state.character=id; save(); renderAddon();
+  }
 
-  /* =========================================
-     EQUIP / UNEQUIP
-  ========================================= */
+  function buyItem(id){
+    const item=ADDON_ITEMS.find(x=>x.id===id);
+    if(!item) return;
+    if(state.points < item.cost){ toastAddon("포인트가 부족합니다."); return; }
+    state.points -= item.cost;
+    state.inventory[id]=(state.inventory[id]||0)+1;
+    if(!state.equipped) state.equipped=id;
+    save(); renderAddon(); toastAddon(item.name+" 구매 완료!");
+  }
 
-  function toggleInventoryItem(itemId) {
+  function equipItem(id){
+    if(!state.inventory[id]) return;
+    state.equipped = state.equipped===id ? null : id;
+    save(); renderAddon();
+  }
 
-    const inventory = getInventory();
-
-    if (!inventory[itemId] || inventory[itemId] <= 0) {
-
-      alert("이 아이템을 가지고 있지 않습니다.");
-
+  function sellPoints(){
+    const input=document.getElementById("addonSellPoints");
+    const amount=Number(input.value);
+    if(!Number.isInteger(amount) || amount<=0 || amount%10!==0){
+      toastAddon("10 포인트 단위로만 판매할 수 있습니다.");
       return;
     }
-
-
-    let equipped = getEquippedItems();
-
-
-    /* 이미 장착되어 있다면 해제 */
-
-    if (equipped.includes(itemId)) {
-
-      equipped =
-        equipped.filter(id => id !== itemId);
-
+    if(state.points < amount){
+      toastAddon("보유 포인트보다 많이 판매할 수 없습니다.");
+      return;
     }
-
-    /* 장착 */
-
-    else {
-
-      equipped.push(itemId);
-
-    }
-
-
-    saveEquippedItems(equipped);
-
-    renderInventory();
-
-    updateInventoryStats();
-
+    const received=amount/2;
+    state.points-=amount;
+    /* "판매"한 포인트의 50%만 돌려받는 시스템 */
+    state.points+=received;
+    save(); renderAddon();
+    toastAddon(amount+"P 판매 → "+received+"P 정산");
   }
 
-
-  /* =========================================
-     CALCULATE BONUS
-  ========================================= */
-
-  function getInventoryBonuses() {
-
-    const equipped = getEquippedItems();
-
-    let attack = 0;
-    let hp = 0;
-
-
-    equipped.forEach(id => {
-
-      const item =
-        INVENTORY_ITEMS.find(
-          item => item.id === id
-        );
-
-      if (!item) return;
-
-      attack += item.attack;
-      hp += item.hp;
-
-    });
-
-
-    return {
-      attack: attack,
-      hp: hp
-    };
-
+  function renderCharacterSelector(){
+    const el=document.getElementById("charSelectWrapper");
+    if(!el) return;
+    el.innerHTML=Object.entries(ADDON_CHARACTERS).map(([id,c]) =>
+      `<button class="char-option ${state.character===id?"active":""}" data-char="${id}">
+        ${c.emoji} ${c.name}
+      </button>`).join("");
+    el.querySelectorAll("[data-char]").forEach(b =>
+      b.addEventListener("click",()=>selectCharacter(b.dataset.char)));
   }
 
+  function renderProfile(){
+    const c=currentChar(), eq=state.equipped ? ADDON_ITEMS.find(x=>x.id===state.equipped):null;
+    const stats=getItemStats();
+    const avatar=document.getElementById("avatarDisplay");
+    const level=document.getElementById("levelBadge");
+    const pts=document.getElementById("pointsBadge");
+    const title=document.getElementById("userTitle");
+    const trait=document.getElementById("charTraitDesc");
+    const xp=document.getElementById("xpText");
+    const max=document.getElementById("maxXpText");
+    const fill=document.getElementById("expFill");
+    const badge=document.getElementById("equippedBadge");
+    if(avatar) avatar.textContent=c.emoji;
+    if(level) level.textContent="Lv. "+state.level;
+    if(pts) pts.textContent="🪙 "+state.points+" Pts";
+    if(title) title.textContent=c.name;
+    if(trait) trait.textContent=c.trait+" (HP +"+(c.hp+stats.hp)+", ATK "+(c.atk+stats.atk)+")";
+    if(xp) xp.textContent=state.xp;
+    if(max) max.textContent=xpForLevel(state.level);
+    if(fill) fill.style.width=Math.min(100,state.xp/xpForLevel(state.level)*100)+"%";
+    if(badge){ badge.style.display=eq?"block":"none"; badge.textContent=eq?eq.icon:""; }
+  }
 
-  /* =========================================
-     RENDER INVENTORY
-  ========================================= */
-
-  function renderInventory() {
-
-    let card =
-      document.getElementById(
-        "inventoryCard"
-      );
-
-
-    if (!card) {
-
-      card = document.createElement("section");
-
-      card.className =
-        "card inventory-card";
-
-      card.id =
-        "inventoryCard";
-
-
-      const app =
-        document.querySelector(
-          ".app-container"
-        );
-
-
-      const todoCard =
-        document.querySelector(
-          ".todo-list"
-        )?.closest(".card");
-
-
-      if (todoCard) {
-
-        app.insertBefore(
-          card,
-          todoCard
-        );
-
-      }
-
-      else if (app) {
-
-        app.appendChild(card);
-
-      } else {
-
-        document.body.appendChild(card);
-
-      }
-
-    }
-
-
-    const inventory =
-      getInventory();
-
-    const equipped =
-      getEquippedItems();
-
-
-    let ownedItems =
-      INVENTORY_ITEMS.filter(
-        item => inventory[item.id] > 0
-      );
-
-
-    card.innerHTML = `
-
-      <div class="inventory-header">
-
-        <div class="inventory-title">
-          🎒 Inventory
-        </div>
-
-        <div class="inventory-stats">
-          ${ownedItems.length} 종류 보유
-        </div>
-
-      </div>
-
-
-      <div class="inventory-list">
-
-        ${
-          ownedItems.length === 0
-
-          ?
-
-          `
-          <div class="inventory-empty">
-
-            아직 구매한 아이템이 없습니다.<br>
-
-            🛒 상점에서 아이템을 구매해보세요!
-
+  function renderShop(){
+    const el=document.getElementById("shopItemList");
+    if(!el) return;
+    el.innerHTML=ADDON_ITEMS.map(item=>{
+      const owned=state.inventory[item.id]||0;
+      const equipped=state.equipped===item.id;
+      return `<div class="shop-item">
+        <div class="shop-item-left">
+          <div class="shop-item-icon">${item.icon}</div>
+          <div class="shop-item-details">
+            <span class="shop-item-name">${item.name}</span>
+            <span class="shop-item-cost">🪙 ${item.cost} P</span>
+            <span class="shop-item-desc">${item.atk?`공격력 +${item.atk}`:""}${item.atk&&item.hp?" / ":""}${item.hp?`HP +${item.hp}`:""} · 보유 ${owned}</span>
           </div>
-          `
+        </div>
+        ${owned
+          ? `<button class="item-btn ${equipped?"unequip":"equip"}" data-equip="${item.id}">${equipped?"해제":"장착"}</button>`
+          : `<button class="item-btn buy" data-buy="${item.id}" ${state.points<item.cost?"disabled":""}>구매</button>`}
+      </div>`;
+    }).join("");
+    el.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buyItem(b.dataset.buy)));
+    el.querySelectorAll("[data-equip]").forEach(b=>b.addEventListener("click",()=>equipItem(b.dataset.equip)));
+  }
 
-          :
-
-          ownedItems.map(item => {
-
-            const isEquipped =
-              equipped.includes(item.id);
-
-            return `
-
-              <div
-                class="inventory-item
-                ${isEquipped ? "equipped" : ""}"
-              >
-
-                <div class="inventory-item-top">
-
-                  <div class="inventory-icon">
-
-                    ${item.icon}
-
-                  </div>
-
-
-                  <div>
-
-                    <div class="inventory-name">
-
-                      ${item.name}
-
-                    </div>
-
-                    <div class="inventory-count">
-
-                      보유 ×${inventory[item.id]}
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-
-                <div class="inventory-bonus">
-
-                  ${
-                    item.attack > 0
-                    ? `⚔️ 공격력 +${item.attack}`
-                    : ""
-                  }
-
-                  ${
-                    item.hp > 0
-                    ? `❤️ HP +${item.hp}`
-                    : ""
-                  }
-
-                </div>
-
-
-                <button
-
-                  class="inventory-equip-btn
-                  ${isEquipped ? "equipped" : ""}"
-
-                  data-inventory-item="${item.id}"
-
-                >
-
-                  ${
-                    isEquipped
-                    ? "✓ 장착 해제"
-                    : "⚔️ 장착"
-                  }
-
-                </button>
-
-              </div>
-
-            `;
-
-          }).join("")
-
-        }
-
+  function renderAddonPanel(){
+    let card=document.getElementById("addonFeatureCard");
+    if(!card){
+      card=document.createElement("section");
+      card.className="card addon-panel";
+      card.id="addonFeatureCard";
+      const timerCard=document.querySelector(".timer-controls")?.closest(".card");
+      (timerCard?.parentNode || document.querySelector(".app-container")).appendChild(card);
+    }
+    const c=currentChar();
+    const stats=getItemStats();
+    card.innerHTML=`
+      <div class="todo-header"><span class="todo-title">⚔️ Character Skills & Stats</span></div>
+      <div class="addon-grid">
+        <div class="addon-stat"><strong>${c.hp+stats.hp}</strong>HP</div>
+        <div class="addon-stat"><strong>${c.atk+stats.atk}</strong>ATK</div>
       </div>
-
-
-      <div
-        class="inventory-total-stats"
-        id="inventoryTotalStats"
-      >
-
+      <div class="skill-list">
+        ${c.skills.map((s,i)=>`<div class="skill-card">
+          <b>${i+1}. ${s.name}</b><span>${s.text}</span>
+        </div>`).join("")}
       </div>
-
+      <div class="sell-row">
+        <input id="addonSellPoints" type="number" min="10" step="10" placeholder="10">
+        <button class="btn btn-secondary" id="addonSellBtn">포인트 판매 (50% 정산)</button>
+      </div>
     `;
-
-
-    card
-      .querySelectorAll(
-        "[data-inventory-item]"
-      )
-      .forEach(button => {
-
-        button.addEventListener(
-          "click",
-          function () {
-
-            toggleInventoryItem(
-              this.dataset.inventoryItem
-            );
-
-          }
-        );
-
-      });
-
-
-    updateInventoryStats();
-
+    document.getElementById("addonSellBtn").onclick=sellPoints;
   }
 
-
-  /* =========================================
-     DISPLAY TOTAL BONUS
-  ========================================= */
-
-  function updateInventoryStats() {
-
-    const stats =
-      getInventoryBonuses();
-
-
-    const container =
-      document.getElementById(
-        "inventoryTotalStats"
-      );
-
-
-    if (!container) return;
-
-
-    container.innerHTML = `
-
-      <div class="inventory-total-stat">
-
-        <strong>
-          +${stats.attack}
-        </strong>
-
-        <span>
-          ⚔️ 장비 공격력
-        </span>
-
-      </div>
-
-
-      <div class="inventory-total-stat">
-
-        <strong>
-          +${stats.hp}
-        </strong>
-
-        <span>
-          ❤️ 장비 HP
-        </span>
-
-      </div>
-
-    `;
-
+  function renderAddon(){
+    renderCharacterSelector(); renderProfile(); renderShop(); renderAddonPanel();
   }
 
-
-  /* =========================================
-     CONNECT PURCHASE BUTTONS
-  ========================================= */
-
-  function connectShopPurchase() {
-
-    const shop =
-      document.getElementById(
-        "shopItemList"
-      );
-
-    if (!shop) return;
-
-
-    shop
-      .querySelectorAll(
-        "[data-buy]"
-      )
-      .forEach(button => {
-
-        if (
-          button.dataset.inventoryConnected
-        ) return;
-
-
-        button.dataset.inventoryConnected =
-          "true";
-
-
-        button.addEventListener(
-          "click",
-          function () {
-
-            const itemId =
-              this.dataset.buy;
-
-
-            const inventory =
-              getInventory();
-
-
-            inventory[itemId] =
-              (inventory[itemId] || 0) + 1;
-
-
-            saveInventory(inventory);
-
-
-            renderInventory();
-
-          }
-        );
-
-      });
-
+  function toastAddon(msg){
+    let t=document.querySelector(".toast");
+    if(!t){
+      const wrap=document.createElement("div");
+      wrap.className="toast-container";
+      wrap.innerHTML='<div class="toast"></div>';
+      document.body.appendChild(wrap); t=wrap.firstElementChild;
+    }
+    t.textContent=msg; t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"),1800);
   }
 
-
-  /* =========================================
-     START
-  ========================================= */
-
-  function startInventorySystem() {
-
-    renderInventory();
-
-    connectShopPurchase();
-
-
-    /*
-      상점이 열릴 때마다
-      구매 버튼을 다시 연결
-    */
-
-    const shopButton =
-      document.getElementById(
-        "shopBtn"
-      );
-
-
-    if (shopButton) {
-
-      shopButton.addEventListener(
-        "click",
-        function () {
-
-          setTimeout(
-            connectShopPurchase,
-            100
-          );
-
+  /* ---------- Minute-based XP ---------- */
+  let lastAwardedMinute=Math.floor(state.studySeconds/60);
+  function observeTimer(){
+    /* Detect the existing timer's running state without replacing it. */
+    const start=document.getElementById("startBtn");
+    if(!start) return;
+    setInterval(()=>{
+      const display=document.getElementById("timeDisplay");
+      if(!display) return;
+      /* When the original timer is counting down, its displayed time
+         changes. We sample it and award XP based on elapsed real time. */
+      const nowText=display.textContent.trim();
+      const running = start.textContent.includes("Pause") ||
+                      start.textContent.includes("Stop") ||
+                      start.textContent.includes("⏸");
+      if(running){
+        state.studySeconds++;
+        const minute=Math.floor(state.studySeconds/60);
+        if(minute>lastAwardedMinute){
+          gainXP(3*(minute-lastAwardedMinute));
+          lastAwardedMinute=minute;
         }
-      );
+        if(state.studySeconds%5===0) save();
+      }
+    },1000);
+  }
 
+  /* ---------- Local battle preview ---------- */
+  function openAddonBattle(){
+    let modal=document.getElementById("addonBattleModal");
+    if(!modal){
+      modal=document.createElement("div");
+      modal.className="modal-overlay";
+      modal.id="addonBattleModal";
+      modal.innerHTML=`<div class="modal-card">
+        <div class="modal-header"><div class="modal-title">⚔️ Battle Preview</div>
+          <button class="close-btn" id="addonBattleClose">✕</button></div>
+        <div id="addonBattleContent"></div>
+      </div>`;
+      document.body.appendChild(modal);
+      document.getElementById("addonBattleClose").onclick=()=>modal.classList.remove("open");
+    }
+    const my=currentChar();
+    const enemyIds=Object.keys(ADDON_CHARACTERS).filter(x=>x!==state.character);
+    const enemy=ADDON_CHARACTERS[enemyIds[Math.floor(Math.random()*enemyIds.length)]];
+    let myHp=my.hp+getItemStats().hp, enemyHp=enemy.hp, myAtk=my.atk+getItemStats().atk;
+    let turn="me", log=[];
+    const content=document.getElementById("addonBattleContent");
+    function draw(){
+      content.innerHTML=`
+        <div class="battle-arena">
+          <div class="fighter-box"><div class="fighter-icon">${my.emoji}</div>
+            <b>${my.name}</b><span>${Math.max(0,myHp)} HP</span></div>
+          <div class="vs-badge">VS</div>
+          <div class="fighter-box"><div class="fighter-icon">${enemy.emoji}</div>
+            <b>${enemy.name}</b><span>${Math.max(0,enemyHp)} HP</span></div>
+        </div>
+        <div class="battle-controls">
+          ${turn==="me" && myHp>0 && enemyHp>0 ? my.skills.map((s,i)=>
+            `<button class="btn btn-primary" data-skill="${i}">${s.name}</button>`).join("")
+            : ""}
+        </div>
+        <div class="battle-status">${log.slice(-6).join("<br>")||"당신의 턴입니다."}</div>`;
+      content.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>useSkill(Number(b.dataset.skill)));
+    }
+    function useSkill(i){
+      if(turn!=="me"||myHp<=0||enemyHp<=0)return;
+      const s=my.skills[i];
+      const dmg=(s.damage||0)+Math.floor(myAtk/10);
+      enemyHp-=dmg;
+      if(s.heal) myHp=Math.min(my.hp+getItemStats().hp,myHp+s.heal);
+      if(s.buff) myAtk+=s.buff;
+      log.push(`🟣 ${my.name}: ${s.name} → ${dmg} 피해`);
+      if(enemyHp<=0){ log.push("🏆 승리!"); draw(); return; }
+      turn="enemy"; draw();
+      setTimeout(()=>{
+        const es=enemy.skills[Math.floor(Math.random()*enemy.skills.length)];
+        const edmg=(es.damage||0)+Math.floor(enemy.atk/10);
+        myHp-=edmg;
+        if(es.heal) enemyHp=Math.min(enemy.hp,enemyHp+es.heal);
+        log.push(`🔴 ${enemy.name}: ${es.name} → ${edmg} 피해`);
+        if(myHp<=0) log.push("💀 패배");
+        else turn="me";
+        draw();
+      },700);
+    }
+    modal.classList.add("open"); draw();
+  }
+
+  function wireButtons(){
+    const shop=document.getElementById("shopBtn");
+    if(shop && !shop.dataset.addonWired){
+      shop.dataset.addonWired="1";
+
+      // The uploaded original file was cut off before its shop event
+      // handlers, so explicitly open the existing shop modal here.
+      shop.addEventListener("click",()=>{
+        const modal=document.getElementById("shopModal");
+        if(modal){
+          renderShop();
+          modal.classList.add("open");
+        }
+      });
     }
 
+    const closeShop=document.getElementById("closeShopBtn");
+    if(closeShop && !closeShop.dataset.addonWired){
+      closeShop.dataset.addonWired="1";
+      closeShop.addEventListener("click",()=>{
+        const modal=document.getElementById("shopModal");
+        if(modal) modal.classList.remove("open");
+      });
+    }
 
-    /*
-      다른 코드에서 상점을
-      다시 렌더링할 경우를 대비
-    */
+    const shopModal=document.getElementById("shopModal");
+    if(shopModal && !shopModal.dataset.addonWired){
+      shopModal.dataset.addonWired="1";
+      shopModal.addEventListener("click",(e)=>{
+        if(e.target===shopModal) shopModal.classList.remove("open");
+      });
+    }
 
-    setInterval(
-      connectShopPurchase,
-      1000
-    );
-
+    const battle=document.getElementById("battleBtn");
+    if(battle && !battle.dataset.addonWired){
+      battle.dataset.addonWired="1";
+      battle.addEventListener("click",openAddonBattle);
+    }
   }
 
-
-  if (
-    document.readyState ===
-    "loading"
-  ) {
-
-    document.addEventListener(
-      "DOMContentLoaded",
-      startInventorySystem
-    );
-
-  }
-
-  else {
-
-    startInventorySystem();
-
-  }
-
+  document.addEventListener("DOMContentLoaded",()=>{
+    renderAddon(); wireButtons(); observeTimer();
+    setInterval(wireButtons,1000);
+  });
 })();
 </script>
+<!-- END STUDY QUEST ADD-ON -->
+
+</body>
+</html>
