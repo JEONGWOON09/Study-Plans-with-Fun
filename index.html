@@ -194,66 +194,57 @@
 
 <script>
 /* =========================================
-   TIMER SYSTEM (실행 시점 완벽 수정)
+   TIMER SYSTEM (수정 및 복구된 타이머 로직)
 ========================================= */
 (function () {
-  let studyTimerInterval = null;
-  let studyTimerSeconds = 0;
+  let timerInterval = null;
+  let secondsElapsed = 0;
 
-  function updateTimerDisplay() {
+  function updateDisplay() {
     const display = document.getElementById("timerDisplay");
     if (!display) return;
     
-    const hrs = String(Math.floor(studyTimerSeconds / 3600)).padStart(2, "0");
-    const mins = String(Math.floor((studyTimerSeconds % 3600) / 60)).padStart(2, "0");
-    const secs = String(studyTimerSeconds % 60).padStart(2, "0");
+    const hrs = String(Math.floor(secondsElapsed / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, "0");
+    const secs = String(secondsElapsed % 60).padStart(2, "0");
     display.textContent = `${hrs}:${mins}:${secs}`;
   }
 
-  function startStudyTimer() {
-    if (studyTimerInterval) return;
-    studyTimerInterval = setInterval(() => {
-      studyTimerSeconds++;
-      updateTimerDisplay();
+  function startTimer() {
+    if (timerInterval) return;
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      updateDisplay();
     }, 1000);
   }
 
-  function stopStudyTimer() {
-    if (studyTimerInterval) {
-      clearInterval(studyTimerInterval);
-      studyTimerInterval = null;
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
     }
   }
 
-  function resetStudyTimer() {
-    stopStudyTimer();
-    studyTimerSeconds = 0;
-    updateTimerDisplay();
+  function resetTimer() {
+    stopTimer();
+    secondsElapsed = 0;
+    updateDisplay();
   }
 
-  function initStudyTimer() {
+  function initTimer() {
     const startBtn = document.getElementById("startTimerBtn");
     const stopBtn = document.getElementById("stopTimerBtn");
     const resetBtn = document.getElementById("resetTimerBtn");
 
-    if (startBtn && !startBtn.dataset.bound) {
-      startBtn.dataset.bound = "true";
-      startBtn.addEventListener("click", startStudyTimer);
-    }
-    if (stopBtn && !stopBtn.dataset.bound) {
-      stopBtn.dataset.bound = "true";
-      stopBtn.addEventListener("click", stopStudyTimer);
-    }
-    if (resetBtn && !resetBtn.dataset.bound) {
-      resetBtn.dataset.bound = "true";
-      resetBtn.addEventListener("click", resetStudyTimer);
-    }
+    if (startBtn) startBtn.addEventListener("click", startTimer);
+    if (stopBtn) stopBtn.addEventListener("click", stopTimer);
+    if (resetBtn) resetBtn.addEventListener("click", resetTimer);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initStudyTimer);
+    document.addEventListener("DOMContentLoaded", initTimer);
   } else {
-    initStudyTimer();
+    initTimer();
   }
 })();
 
