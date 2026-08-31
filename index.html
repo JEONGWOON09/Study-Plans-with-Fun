@@ -3,63 +3,43 @@
 ================================= -->
 
 <style>
-  /* 기본 레이아웃 보완 (외부 CSS가 없을 때 대응) */
-  :root {
-    --primary: #4f46e5;
-    --primary-light: #e0e7ff;
-    --accent: #10b981;
-    --bg-color: #f9fafb;
-    --card-bg: #ffffff;
-    --border-color: #e5e7eb;
-    --text-main: #1f2937;
-    --text-sub: #6b7280;
-  }
-
-  /* 카드 공통 규격 및 중앙 정렬 */
-  .card {
-    max-width: 480px;
-    margin: 20px auto;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-
   /* Timer Styles */
   .timer-card {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 20px;
     text-align: center;
   }
 
   .timer-title {
     font-size: 16px;
     font-weight: 800;
+    margin-bottom: 10px;
   }
 
   .timer-display {
-    font-size: 38px;
+    font-size: 36px;
     font-weight: 800;
-    color: var(--primary);
-    margin: 16px 0;
+    color: var(--primary, #4f46e5);
+    margin: 15px 0;
     font-family: monospace;
   }
 
   .timer-controls {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
   }
 
   .timer-btn {
-    padding: 8px 18px;
+    padding: 8px 16px;
     border: none;
     border-radius: 8px;
     font-weight: 700;
-    font-size: 13px;
     cursor: pointer;
-    background: var(--primary);
+    background: var(--primary, #4f46e5);
     color: white;
   }
 
@@ -71,7 +51,11 @@
     background: #6b7280;
   }
 
-  /* Inventory Styles */
+  /* Inventory */
+  .inventory-card {
+    margin-top: 20px;
+  }
+
   .inventory-header {
     display: flex;
     justify-content: space-between;
@@ -210,261 +194,692 @@
 
 <script>
 /* =========================================
-   TIMER SYSTEM
+   TIMER SYSTEM (실행 시점 완벽 수정)
 ========================================= */
 (function () {
-  let timerInterval = null;
-  let secondsElapsed = 0;
+  let studyTimerInterval = null;
+  let studyTimerSeconds = 0;
 
-  function updateDisplay() {
+  function updateTimerDisplay() {
     const display = document.getElementById("timerDisplay");
     if (!display) return;
     
-    const hrs = String(Math.floor(secondsElapsed / 3600)).padStart(2, "0");
-    const mins = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, "0");
-    const secs = String(secondsElapsed % 60).padStart(2, "0");
+    const hrs = String(Math.floor(studyTimerSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((studyTimerSeconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(studyTimerSeconds % 60).padStart(2, "0");
     display.textContent = `${hrs}:${mins}:${secs}`;
   }
 
-  function startTimer() {
-    if (timerInterval) return;
-    timerInterval = setInterval(() => {
-      secondsElapsed++;
-      updateDisplay();
+  function startStudyTimer() {
+    if (studyTimerInterval) return;
+    studyTimerInterval = setInterval(() => {
+      studyTimerSeconds++;
+      updateTimerDisplay();
     }, 1000);
   }
 
-  function stopTimer() {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
+  function stopStudyTimer() {
+    if (studyTimerInterval) {
+      clearInterval(studyTimerInterval);
+      studyTimerInterval = null;
     }
   }
 
-  function resetTimer() {
-    stopTimer();
-    secondsElapsed = 0;
-    updateDisplay();
+  function resetStudyTimer() {
+    stopStudyTimer();
+    studyTimerSeconds = 0;
+    updateTimerDisplay();
   }
 
-  function initTimer() {
+  function initStudyTimer() {
     const startBtn = document.getElementById("startTimerBtn");
     const stopBtn = document.getElementById("stopTimerBtn");
     const resetBtn = document.getElementById("resetTimerBtn");
 
-    if (startBtn) startBtn.addEventListener("click", startTimer);
-    if (stopBtn) stopBtn.addEventListener("click", stopTimer);
-    if (resetBtn) resetBtn.addEventListener("click", resetTimer);
+    if (startBtn && !startBtn.dataset.bound) {
+      startBtn.dataset.bound = "true";
+      startBtn.addEventListener("click", startStudyTimer);
+    }
+    if (stopBtn && !stopBtn.dataset.bound) {
+      stopBtn.dataset.bound = "true";
+      stopBtn.addEventListener("click", stopStudyTimer);
+    }
+    if (resetBtn && !resetBtn.dataset.bound) {
+      resetBtn.dataset.bound = "true";
+      resetBtn.addEventListener("click", resetStudyTimer);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initTimer);
+    document.addEventListener("DOMContentLoaded", initStudyTimer);
   } else {
-    initTimer();
+    initStudyTimer();
   }
 })();
 
 /* =========================================
-   INVENTORY SYSTEM
+   INVENTORY SYSTEM (기존 코드 100% 동일 유지)
 ========================================= */
 (function () {
 
+  /* =========================================
+     ITEM DATABASE
+  ========================================= */
+
   const INVENTORY_ITEMS = [
-    { id: "dagger", name: "단검", icon: "🗡️", cost: 10, attack: 10, hp: 0 },
-    { id: "axe", name: "도끼", icon: "🪓", cost: 15, attack: 15, hp: 0 },
-    { id: "wizardHammer", name: "마법사의 망치", icon: "🔨", cost: 20, attack: 20, hp: 0 },
-    { id: "archmageStamp", name: "대마법사의 스탬프", icon: "✨", cost: 30, attack: 30, hp: 0 },
-    { id: "knightArmor", name: "기사의 갑옷", icon: "🛡️", cost: 20, attack: 0, hp: 20 },
-    { id: "kingArmor", name: "왕의 갑옷", icon: "👑", cost: 30, attack: 0, hp: 30 },
-    { id: "paladinArmor", name: "성기사의 갑옷", icon: "⚜️", cost: 50, attack: 0, hp: 50 }
+    {
+      id: "dagger",
+      name: "단검",
+      icon: "🗡️",
+      cost: 10,
+      attack: 10,
+      hp: 0
+    },
+
+    {
+      id: "axe",
+      name: "도끼",
+      icon: "🪓",
+      cost: 15,
+      attack: 15,
+      hp: 0
+    },
+
+    {
+      id: "wizardHammer",
+      name: "마법사의 망치",
+      icon: "🔨",
+      cost: 20,
+      attack: 20,
+      hp: 0
+    },
+
+    {
+      id: "archmageStamp",
+      name: "대마법사의 스탬프",
+      icon: "✨",
+      cost: 30,
+      attack: 30,
+      hp: 0
+    },
+
+    {
+      id: "knightArmor",
+      name: "기사의 갑옷",
+      icon: "🛡️",
+      cost: 20,
+      attack: 0,
+      hp: 20
+    },
+
+    {
+      id: "kingArmor",
+      name: "왕의 갑옷",
+      icon: "👑",
+      cost: 30,
+      attack: 0,
+      hp: 30
+    },
+
+    {
+      id: "paladinArmor",
+      name: "성기사의 갑옷",
+      icon: "⚜️",
+      cost: 50,
+      attack: 0,
+      hp: 50
+    }
   ];
 
+
+  /* =========================================
+     INVENTORY DATA
+  ========================================= */
+
   function getInventory() {
-    let inventory = JSON.parse(localStorage.getItem("studyQuestInventory"));
+
+    let inventory =
+      JSON.parse(localStorage.getItem("studyQuestInventory"));
+
     if (!inventory) {
       inventory = {};
-      localStorage.setItem("studyQuestInventory", JSON.stringify(inventory));
+      localStorage.setItem(
+        "studyQuestInventory",
+        JSON.stringify(inventory)
+      );
     }
+
     return inventory;
   }
 
+
   function saveInventory(inventory) {
-    localStorage.setItem("studyQuestInventory", JSON.stringify(inventory));
+
+    localStorage.setItem(
+      "studyQuestInventory",
+      JSON.stringify(inventory)
+    );
+
   }
 
+
+  /* =========================================
+     EQUIPPED ITEMS
+  ========================================= */
+
   function getEquippedItems() {
-    let equipped = JSON.parse(localStorage.getItem("studyQuestEquipped"));
+
+    let equipped =
+      JSON.parse(localStorage.getItem("studyQuestEquipped"));
+
     if (!Array.isArray(equipped)) {
+
       equipped = [];
-      localStorage.setItem("studyQuestEquipped", JSON.stringify(equipped));
+
+      localStorage.setItem(
+        "studyQuestEquipped",
+        JSON.stringify(equipped)
+      );
+
     }
+
     return equipped;
   }
 
+
   function saveEquippedItems(equipped) {
-    localStorage.setItem("studyQuestEquipped", JSON.stringify(equipped));
+
+    localStorage.setItem(
+      "studyQuestEquipped",
+      JSON.stringify(equipped)
+    );
+
   }
 
+
+  /* =========================================
+     EQUIP / UNEQUIP
+  ========================================= */
+
   function toggleInventoryItem(itemId) {
+
     const inventory = getInventory();
+
     if (!inventory[itemId] || inventory[itemId] <= 0) {
+
       alert("이 아이템을 가지고 있지 않습니다.");
+
       return;
     }
 
+
     let equipped = getEquippedItems();
+
+
+    /* 이미 장착되어 있다면 해제 */
+
     if (equipped.includes(itemId)) {
-      equipped = equipped.filter(id => id !== itemId);
-    } else {
-      equipped.push(itemId);
+
+      equipped =
+        equipped.filter(id => id !== itemId);
+
     }
 
+    /* 장착 */
+
+    else {
+
+      equipped.push(itemId);
+
+    }
+
+
     saveEquippedItems(equipped);
+
     renderInventory();
+
     updateInventoryStats();
+
   }
 
+
+  /* =========================================
+     CALCULATE BONUS
+  ========================================= */
+
   function getInventoryBonuses() {
+
     const equipped = getEquippedItems();
+
     let attack = 0;
     let hp = 0;
 
+
     equipped.forEach(id => {
-      const item = INVENTORY_ITEMS.find(item => item.id === id);
+
+      const item =
+        INVENTORY_ITEMS.find(
+          item => item.id === id
+        );
+
       if (!item) return;
+
       attack += item.attack;
       hp += item.hp;
+
     });
 
-    return { attack, hp };
+
+    return {
+      attack: attack,
+      hp: hp
+    };
+
   }
+
+
+  /* =========================================
+     RENDER INVENTORY
+  ========================================= */
 
   function renderInventory() {
-    let card = document.getElementById("inventoryCard");
+
+    let card =
+      document.getElementById(
+        "inventoryCard"
+      );
+
 
     if (!card) {
-      card = document.createElement("section");
-      card.className = "card inventory-card";
-      card.id = "inventoryCard";
 
-      const app = document.querySelector(".app-container");
-      const todoCard = document.querySelector(".todo-list")?.closest(".card");
+      card = document.createElement("section");
+
+      card.className =
+        "card inventory-card";
+
+      card.id =
+        "inventoryCard";
+
+
+      const app =
+        document.querySelector(
+          ".app-container"
+        );
+
+
+      const todoCard =
+        document.querySelector(
+          ".todo-list"
+        )?.closest(".card");
+
 
       if (todoCard) {
-        app.insertBefore(card, todoCard);
-      } else if (app) {
-        app.appendChild(card);
-      } else {
-        document.body.appendChild(card);
+
+        app.insertBefore(
+          card,
+          todoCard
+        );
+
       }
+
+      else if (app) {
+
+        app.appendChild(card);
+
+      } else {
+
+        document.body.appendChild(card);
+
+      }
+
     }
 
-    const inventory = getInventory();
-    const equipped = getEquippedItems();
-    let ownedItems = INVENTORY_ITEMS.filter(item => inventory[item.id] > 0);
+
+    const inventory =
+      getInventory();
+
+    const equipped =
+      getEquippedItems();
+
+
+    let ownedItems =
+      INVENTORY_ITEMS.filter(
+        item => inventory[item.id] > 0
+      );
+
 
     card.innerHTML = `
+
       <div class="inventory-header">
-        <div class="inventory-title">🎒 Inventory</div>
-        <div class="inventory-stats">${ownedItems.length} 종류 보유</div>
+
+        <div class="inventory-title">
+          🎒 Inventory
+        </div>
+
+        <div class="inventory-stats">
+          ${ownedItems.length} 종류 보유
+        </div>
+
       </div>
+
 
       <div class="inventory-list">
+
         ${
           ownedItems.length === 0
-          ? `<div class="inventory-empty">
-              아직 구매한 아이템이 없습니다.<br>
-              🛒 상점에서 아이템을 구매해보세요!
-             </div>`
-          : ownedItems.map(item => {
-              const isEquipped = equipped.includes(item.id);
-              return `
-                <div class="inventory-item ${isEquipped ? "equipped" : ""}">
-                  <div class="inventory-item-top">
-                    <div class="inventory-icon">${item.icon}</div>
-                    <div>
-                      <div class="inventory-name">${item.name}</div>
-                      <div class="inventory-count">보유 ×${inventory[item.id]}</div>
+
+          ?
+
+          `
+          <div class="inventory-empty">
+
+            아직 구매한 아이템이 없습니다.<br>
+
+            🛒 상점에서 아이템을 구매해보세요!
+
+          </div>
+          `
+
+          :
+
+          ownedItems.map(item => {
+
+            const isEquipped =
+              equipped.includes(item.id);
+
+            return `
+
+              <div
+                class="inventory-item
+                ${isEquipped ? "equipped" : ""}"
+              >
+
+                <div class="inventory-item-top">
+
+                  <div class="inventory-icon">
+
+                    ${item.icon}
+
+                  </div>
+
+
+                  <div>
+
+                    <div class="inventory-name">
+
+                      ${item.name}
+
                     </div>
+
+                    <div class="inventory-count">
+
+                      보유 ×${inventory[item.id]}
+
+                    </div>
+
                   </div>
-                  <div class="inventory-bonus">
-                    ${item.attack > 0 ? `⚔️ 공격력 +${item.attack}` : ""}
-                    ${item.hp > 0 ? `❤️ HP +${item.hp}` : ""}
-                  </div>
-                  <button class="inventory-equip-btn ${isEquipped ? "equipped" : ""}" data-inventory-item="${item.id}">
-                    ${isEquipped ? "✓ 장착 해제" : "⚔️ 장착"}
-                  </button>
+
                 </div>
-              `;
-            }).join("")
+
+
+                <div class="inventory-bonus">
+
+                  ${
+                    item.attack > 0
+                    ? `⚔️ 공격력 +${item.attack}`
+                    : ""
+                  }
+
+                  ${
+                    item.hp > 0
+                    ? `❤️ HP +${item.hp}`
+                    : ""
+                  }
+
+                </div>
+
+
+                <button
+
+                  class="inventory-equip-btn
+                  ${isEquipped ? "equipped" : ""}"
+
+                  data-inventory-item="${item.id}"
+
+                >
+
+                  ${
+                    isEquipped
+                    ? "✓ 장착 해제"
+                    : "⚔️ 장착"
+                  }
+
+                </button>
+
+              </div>
+
+            `;
+
+          }).join("")
+
         }
+
       </div>
 
-      <div class="inventory-total-stats" id="inventoryTotalStats"></div>
+
+      <div
+        class="inventory-total-stats"
+        id="inventoryTotalStats"
+      >
+
+      </div>
+
     `;
 
-    card.querySelectorAll("[data-inventory-item]").forEach(button => {
-      button.addEventListener("click", function () {
-        toggleInventoryItem(this.dataset.inventoryItem);
+
+    card
+      .querySelectorAll(
+        "[data-inventory-item]"
+      )
+      .forEach(button => {
+
+        button.addEventListener(
+          "click",
+          function () {
+
+            toggleInventoryItem(
+              this.dataset.inventoryItem
+            );
+
+          }
+        );
+
       });
-    });
+
 
     updateInventoryStats();
+
   }
+
+
+  /* =========================================
+     DISPLAY TOTAL BONUS
+  ========================================= */
 
   function updateInventoryStats() {
-    const stats = getInventoryBonuses();
-    const container = document.getElementById("inventoryTotalStats");
+
+    const stats =
+      getInventoryBonuses();
+
+
+    const container =
+      document.getElementById(
+        "inventoryTotalStats"
+      );
+
+
     if (!container) return;
 
+
     container.innerHTML = `
+
       <div class="inventory-total-stat">
-        <strong>+${stats.attack}</strong>
-        <span>⚔️ 장비 공격력</span>
+
+        <strong>
+          +${stats.attack}
+        </strong>
+
+        <span>
+          ⚔️ 장비 공격력
+        </span>
+
       </div>
+
+
       <div class="inventory-total-stat">
-        <strong>+${stats.hp}</strong>
-        <span>❤️ 장비 HP</span>
+
+        <strong>
+          +${stats.hp}
+        </strong>
+
+        <span>
+          ❤️ 장비 HP
+        </span>
+
       </div>
+
     `;
+
   }
+
+
+  /* =========================================
+     CONNECT PURCHASE BUTTONS
+  ========================================= */
 
   function connectShopPurchase() {
-    const shop = document.getElementById("shopItemList");
+
+    const shop =
+      document.getElementById(
+        "shopItemList"
+      );
+
     if (!shop) return;
 
-    shop.querySelectorAll("[data-buy]").forEach(button => {
-      if (button.dataset.inventoryConnected) return;
-      button.dataset.inventoryConnected = "true";
 
-      button.addEventListener("click", function () {
-        const itemId = this.dataset.buy;
-        const inventory = getInventory();
-        inventory[itemId] = (inventory[itemId] || 0) + 1;
-        saveInventory(inventory);
-        renderInventory();
+    shop
+      .querySelectorAll(
+        "[data-buy]"
+      )
+      .forEach(button => {
+
+        if (
+          button.dataset.inventoryConnected
+        ) return;
+
+
+        button.dataset.inventoryConnected =
+          "true";
+
+
+        button.addEventListener(
+          "click",
+          function () {
+
+            const itemId =
+              this.dataset.buy;
+
+
+            const inventory =
+              getInventory();
+
+
+            inventory[itemId] =
+              (inventory[itemId] || 0) + 1;
+
+
+            saveInventory(inventory);
+
+
+            renderInventory();
+
+          }
+        );
+
       });
-    });
+
   }
+
+
+  /* =========================================
+     START
+  ========================================= */
 
   function startInventorySystem() {
+
     renderInventory();
+
     connectShopPurchase();
 
-    const shopButton = document.getElementById("shopBtn");
+
+    /*
+      상점이 열릴 때마다
+      구매 버튼을 다시 연결
+    */
+
+    const shopButton =
+      document.getElementById(
+        "shopBtn"
+      );
+
+
     if (shopButton) {
-      shopButton.addEventListener("click", function () {
-        setTimeout(connectShopPurchase, 100);
-      });
+
+      shopButton.addEventListener(
+        "click",
+        function () {
+
+          setTimeout(
+            connectShopPurchase,
+            100
+          );
+
+        }
+      );
+
     }
 
-    setInterval(connectShopPurchase, 1000);
+
+    /*
+      다른 코드에서 상점을
+      다시 렌더링할 경우를 대비
+    */
+
+    setInterval(
+      connectShopPurchase,
+      1000
+    );
+
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startInventorySystem);
-  } else {
-    startInventorySystem();
+
+  if (
+    document.readyState ===
+    "loading"
+  ) {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      startInventorySystem
+    );
+
   }
+
+  else {
+
+    startInventorySystem();
+
+  }
+
 })();
 </script>
